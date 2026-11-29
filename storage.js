@@ -1,5 +1,14 @@
 const CALENDAR_KEY = 'klassenmomente.calendar.v1';
 const PROGRESS_KEY = 'klassenmomente.progress.v1';
+const CALENDAR_BASE_KEY = 'klassenmomente.calendar.base.v1';
+
+// Kurzer Fingerabdruck der veröffentlichten Fassung (kein Sicherheitsmerkmal).
+function fingerprint(calendar) {
+  const text = JSON.stringify(calendar);
+  let hash = 5381;
+  for (let i = 0; i < text.length; i++) hash = (hash * 33 + text.charCodeAt(i)) >>> 0;
+  return `${text.length}-${hash.toString(36)}`;
+}
 const THEMES = ['pine', 'berry', 'gold', 'frost'];
 const RELEASES = ['date', 'open', 'locked'];
 const LIMITS = { title: 160, text: 12000, image: 1500000, imageAlt: 300, link: 2048, video: 2048, task: 6000, answer: 6000, buttonText: 80 };
@@ -52,12 +61,26 @@ export class CalendarStorage {
   }
   async loadCalendar() {
     const raw = localStorage.getItem(CALENDAR_KEY);
-    return raw === null ? this.loadDefaults() : validateCalendar(JSON.parse(raw));
+    if (raw === null) return this.loadDefaults();
+    // Ein lokaler Entwurf gilt nur, solange die veröffentlichte Fassung unverändert ist.
+    // Wurde inzwischen eine neue Fassung veröffentlicht, wäre der Entwurf veraltet:
+    // Dann wird er verworfen, damit überall die aktuellen Inhalte erscheinen.
+    let published = null;
+    try { published = await this.loadDefaults(); } catch { /* offline: lokalen Entwurf nutzen */ }
+    if (published && localStorage.getItem(CALENDAR_BASE_KEY) !== fingerprint(published)) {
+      localStorage.removeItem(CALENDAR_KEY);
+      localStorage.removeItem(CALENDAR_BASE_KEY);
+      return published;
+    }
+    return validateCalendar(JSON.parse(raw));
   }
   async saveCalendar(data) {
     const calendar = validateCalendar(data);
+    let base = localStorage.getItem(CALENDAR_BASE_KEY);
+    try { base = fingerprint(await this.loadDefaults()); } catch { /* offline: bisherige Basis behalten */ }
     try {
       localStorage.setItem(CALENDAR_KEY, JSON.stringify(calendar));
+      if (base) localStorage.setItem(CALENDAR_BASE_KEY, base);
     } catch (error) {
       throw new Error('Speichern fehlgeschlagen: Browserspeicher nicht verfügbar oder voll. Bilder verkleinern, Bild-URLs nutzen oder Daten exportieren.', { cause: error });
     }
@@ -88,6 +111,7 @@ export class CalendarStorage {
   async resetCalendar() {
     const defaults = await this.loadDefaults();
     localStorage.removeItem(CALENDAR_KEY);
+    localStorage.removeItem(CALENDAR_BASE_KEY);
     window.dispatchEvent(new CustomEvent('calendar-updated'));
     return defaults;
   }
