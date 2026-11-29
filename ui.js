@@ -71,10 +71,55 @@ function videoContent(value) {
   return container;
 }
 
-export function showDoor(dialog, door, { celebration = false, preview = false } = {}) {
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Gesperrtes Türchen: rütteln, Schloss wackeln lassen und einen kurzen Hinweis direkt am Türchen zeigen.
+export function lockedFeedback(button, message) {
+  button.classList.remove('rattle');
+  void button.offsetWidth; // Animation neu starten, auch bei mehrfachem Klicken
+  button.classList.add('rattle');
+  button.querySelector('.door-hint')?.remove();
+  const hint = textElement('span', message, 'door-hint');
+  hint.setAttribute('aria-hidden', 'true');
+  button.append(hint);
+  clearTimeout(button.hintTimer);
+  button.hintTimer = setTimeout(() => {
+    hint.remove();
+    button.classList.remove('rattle');
+  }, 2300);
+}
+
+// Sternchen, die beim Öffnen aus dem Türchen herausfliegen.
+export function doorBurst(button, count = 12) {
+  if (reducedMotion()) return;
+  const rect = button.getBoundingClientRect();
+  const layer = document.createElement('div');
+  layer.className = 'door-burst';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.left = `${rect.left + rect.width / 2}px`;
+  layer.style.top = `${rect.top + rect.height / 2}px`;
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+    const distance = rect.width * (0.55 + Math.random() * 0.5);
+    const star = textElement('span', Math.random() > 0.35 ? '✦' : '✧');
+    star.style.setProperty('--x', `${Math.cos(angle) * distance}px`);
+    star.style.setProperty('--y', `${Math.sin(angle) * distance}px`);
+    star.style.setProperty('--rotation', `${Math.random() * 220 - 110}deg`);
+    star.style.setProperty('--delay', `${120 + Math.random() * 180}ms`);
+    star.style.fontSize = `${10 + Math.random() * 10}px`;
+    layer.append(star);
+  }
+  document.body.append(layer);
+  setTimeout(() => layer.remove(), 1500);
+}
+
+export function showDoor(dialog, door, { celebration = false, preview = false, revisit = false, today = false } = {}) {
   const content = document.querySelector('#door-content');
   content.replaceChildren();
-  content.append(textElement('div', `${preview ? 'VORSCHAU · ' : ''}TÜRCHEN ${String(door.day).padStart(2, '0')}`, 'eyebrow'));
+  const label = `${preview ? 'VORSCHAU · ' : ''}${today && !preview ? 'HEUTE · ' : ''}TÜRCHEN ${String(door.day).padStart(2, '0')}${revisit && !preview ? ' · WIEDER GEÖFFNET' : ''}`;
+  content.append(textElement('div', label, 'eyebrow'));
+  dialog.classList.toggle('is-today', today && !preview);
+  dialog.classList.toggle('is-revisit', revisit && !preview);
   const ornament = document.createElement('div');
   ornament.className = `modal-motif ${door.theme}`;
   ornament.innerHTML = motif(door.day);
