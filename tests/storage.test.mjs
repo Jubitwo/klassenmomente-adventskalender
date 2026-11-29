@@ -77,11 +77,27 @@ await asyncCheck(async () => assert.equal((await storage.getDoor(6)).release, 'o
 await asyncCheck(async () => assert.rejects(() => storage.importCalendar('{broken'), /gültiges JSON/));
 await asyncCheck(async () => assert.rejects(() => storage.importCalendar('{"version":99}')));
 await asyncCheck(async () => assert.rejects(() => storage.getDoor(25)));
+// Veraltete lokale Entwürfe: ohne Basis (alte Version) oder nach neuer Veröffentlichung verwerfen.
+await storage.saveDoor(7, { ...door, title: 'Lokaler Entwurf' });
+await asyncCheck(async () => assert.equal((await storage.getDoor(7)).title, 'Lokaler Entwurf'));
+local.delete('klassenmomente.calendar.base.v1');
+await asyncCheck(async () => assert.equal((await storage.getDoor(7)).title, defaults.doors[6].title));
+check(() => assert.equal(local.has('klassenmomente.calendar.v1'), false));
+await storage.saveDoor(7, { ...door, title: 'Lokaler Entwurf' });
+fetchFails = true;
+await asyncCheck(async () => assert.equal((await storage.getDoor(7)).title, 'Lokaler Entwurf'));
+fetchFails = false;
+const originalDefaultTitle = defaults.doors[0].title;
+defaults.doors[0].title = 'Neu veröffentlicht';
+await asyncCheck(async () => assert.equal((await storage.getDoor(7)).title, defaults.doors[6].title));
+await asyncCheck(async () => assert.equal((await storage.getDoor(1)).title, 'Neu veröffentlicht'));
+defaults.doors[0].title = originalDefaultTitle;
 saveProgress(2026, new Set([1, 2, 3]));
 check(() => assert.equal(loadProgress(2026).size, 3));
 check(() => assert.equal(loadProgress(2027).size, 0));
 local.set('klassenmomente.progress.v1', '{"year":2026,"days":[99]}');
 check(() => assert.throws(() => loadProgress(2026)));
+await storage.saveCalendar(defaults); // gültige Basis setzen, damit der kaputte Entwurf nicht verworfen wird
 local.set('klassenmomente.calendar.v1', '{}');
 await asyncCheck(async () => assert.rejects(() => storage.loadCalendar()));
 local.delete('klassenmomente.calendar.v1');
