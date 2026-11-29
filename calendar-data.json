@@ -1,6 +1,7 @@
 {
   "version": 1,
   "year": 2026,
+  "order": [15, 10, 4, 1, 14, 7, 23, 13, 3, 12, 16, 19, 9, 2, 20, 24, 6, 8, 21, 17, 22, 18, 5, 11],
   "doors": [
     {"day": 1, "title": "Weihnachtsoutfit-Tag", "text": "Zeig dich von deiner weihnachtlichen Seite! Komm heute in deinem schönsten Weihnachtsoutfit zur Schule und verbreite weihnachtliche Stimmung. Wir sind gespannt auf eure kreativen Ideen!", "task": "Zählt in eurer Klasse: Wie viele weihnachtliche Outfit-Teile findet ihr insgesamt (Mützen, Pullis, Geweihe, Glitzer …)? Welche Klasse kommt wohl auf die höchste Zahl?\n\nRätsel für zwischendurch: Ich habe einen Hals, aber keinen Kopf. Ich habe Arme, aber keine Hände. Heute tragen mich viele mit Rentieren drauf. Was bin ich?", "answer": "Ein Pullover – heute natürlich ein Weihnachtspulli!", "theme": "pine", "release": "date"},
     {"day": 2, "title": "Freie Platzwahl im Klassenzimmer", "text": "Es ist Platztausch angesagt! Jeder darf im Klassenzimmer sitzen, neben wem er möchte. Nutzt die Gelegenheit und genießt einen etwas anderen Schulalltag!", "task": "Frag deine Sitznachbarin oder deinen Sitznachbarn drei Dinge, die du noch nicht über sie oder ihn weißt – zum Beispiel: Lieblingsplätzchen? Schönste Wintererinnerung? Größter Weihnachtswunsch?\n\nSitzplatz-Rätsel: Mia, Tom und Lea sitzen nebeneinander. Mia sitzt nicht am Rand. Tom sitzt rechts neben Mia. Wer sitzt ganz links?", "answer": "Lea. Mia sitzt in der Mitte, Tom rechts von ihr – also bleibt für Lea nur der Platz ganz links.", "theme": "gold", "release": "date"},
