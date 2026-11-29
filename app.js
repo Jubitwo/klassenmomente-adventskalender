@@ -1,5 +1,5 @@
 import { CalendarStorage, isAvailable, loadProgress, saveProgress, reportError } from './storage.js';
-import { motif, setupDialog, showDoor, setupAtmosphere } from './ui.js';
+import { motif, setupDialog, showDoor, setupAtmosphere, lockedFeedback, doorBurst } from './ui.js';
 
 const storage = new CalendarStorage();
 const grid = document.querySelector('#calendar-grid');
@@ -8,6 +8,9 @@ const dialog = setupDialog();
 let calendar;
 let opened = new Set();
 let lastOpenedDay = null;
+let animating = false;
+const LOCK_ICON = '<svg class="lock-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path class="lock-shackle" d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 setupAtmosphere(status);
 dialog.addEventListener('close', () => {
   // Aktualisierungen ersetzen Buttons; Fokus auf das aktuelle Element zurückgeben.
@@ -36,24 +39,45 @@ function render() {
     button.setAttribute('aria-disabled', String(!available));
     button.setAttribute('aria-label', `Türchen ${door.day}${today ? ', heute' : ''}, ${available ? visited ? 'bereits angesehen' : 'verfügbar' : 'verschlossen'}`);
     const state = today ? 'HEUTE' : visited && available ? 'ANGESEHEN' : available ? 'ENTDECKEN' : door.release === 'locked' ? 'GESPERRT' : `AB ${door.day}. DEZ.`;
-    button.innerHTML = `<span class="door-top"><span class="door-day">${String(door.day).padStart(2, '0')}</span><span class="door-indicator" aria-hidden="true">${visited && available ? '✓' : available ? '✧' : '⌑'}</span></span><span class="door-motif">${motif(door.day)}</span><span class="door-bottom">${state}<span aria-hidden="true">${available ? '↗' : '—'}</span></span>`;
+    button.innerHTML = `<span class="door-inside" aria-hidden="true"><span class="door-inside-light"></span><span class="door-inside-star">✦</span></span><span class="door-leaf"><span class="door-top"><span class="door-day">${String(door.day).padStart(2, '0')}</span><span class="door-indicator" aria-hidden="true">${visited && available ? '✓' : available ? '✧' : LOCK_ICON}</span></span><span class="door-motif">${motif(door.day)}</span><span class="door-bottom">${state}<span aria-hidden="true">${available ? '↗' : '—'}</span></span></span>`;
     button.addEventListener('click', () => {
-      if (!isAvailable(door, calendar.year)) {
+      if (animating) return;
+      const clickNow = new Date();
+      if (!isAvailable(door, calendar.year, clickNow)) {
+        const daysLeft = Math.ceil((new Date(calendar.year, 11, door.day) - clickNow) / 86400000);
+        const hint = door.release === 'locked' ? 'Noch nicht freigegeben' : daysLeft <= 1 ? 'Nur noch 1 Tag Geduld!' : `Noch ${daysLeft} Tage Geduld`;
+        lockedFeedback(button, hint);
         status.textContent = door.release === 'locked' ? `Türchen ${door.day} ist von der Lehrkraft noch nicht freigegeben.` : `Ein bisschen Vorfreude: Türchen ${door.day} öffnet am ${door.day}. Dezember ${calendar.year}.`;
         status.classList.remove('error');
         return;
       }
       const first = !opened.has(door.day);
       lastOpenedDay = door.day;
-      showDoor(dialog, door, { celebration: first });
+      const reveal = () => {
+        showDoor(dialog, door, { celebration: first, revisit: !first, today });
+        if (first) {
+          const next = new Set(opened).add(door.day);
+          try {
+            saveProgress(calendar.year, next);
+            opened = next;
+            render();
+          } catch (error) { reportError(status, error); }
+        }
+      };
+      if (reducedMotion.matches) { reveal(); return; }
+      animating = true;
       if (first) {
-        const next = new Set(opened).add(door.day);
-        try {
-          saveProgress(calendar.year, next);
-          opened = next;
-          render();
-        } catch (error) { reportError(status, error); }
+        button.classList.add('opening');
+        if (today) button.classList.add('opening-today');
+        doorBurst(button, today ? 22 : 12);
+      } else {
+        button.classList.add('reopening');
       }
+      setTimeout(() => {
+        animating = false;
+        button.classList.remove('opening', 'opening-today', 'reopening');
+        reveal();
+      }, first ? (today ? 900 : 700) : 380);
     });
     grid.append(button);
   }
@@ -74,5 +98,5 @@ async function refresh() {
 window.addEventListener('storage', refresh);
 window.addEventListener('calendar-updated', refresh);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-setInterval(() => { if (calendar && !dialog.open) render(); }, 60000);
+setInterval(() => { if (calendar && !dialog.open && !animating) render(); }, 60000);
 refresh();
