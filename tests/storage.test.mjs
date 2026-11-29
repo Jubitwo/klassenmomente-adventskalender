@@ -51,7 +51,7 @@ await storage.saveDoor(6, { ...door, title: 'Geändert', release: 'open' });
 await asyncCheck(async () => assert.equal((await storage.getDoor(6)).title, 'Geändert'));
 check(() => assert.equal(events, 1));
 const sortedOrder = Array.from({ length: 24 }, (_, i) => i + 1);
-check(() => assert.deepEqual(validateCalendar(defaults).order, sortedOrder));
+check(() => assert.deepEqual(validateCalendar({ ...defaults, order: undefined }).order, sortedOrder));
 for (const order of [[], sortedOrder.slice(1), sortedOrder.map(() => 1), [...sortedOrder.slice(0, 23), 25], [...sortedOrder.slice(0, 23), '24'], 'random']) {
   check(() => assert.throws(() => validateCalendar({ ...defaults, order })));
 }
