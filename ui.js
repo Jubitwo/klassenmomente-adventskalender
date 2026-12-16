@@ -45,7 +45,8 @@ function videoContent(value) {
   }
   const container = document.createElement('div');
   container.className = 'video-consent';
-  container.append(textElement('p', 'Externe Medien können Daten an den Anbieter übertragen. Erst mit deinem Klick wird das Video geladen.', 'small muted'));
+  const ownVideo = url.origin === location.origin;
+  container.append(textElement('p', ownVideo ? 'Das Video wird erst geladen, wenn du auf den Knopf klickst.' : 'Externe Medien können Daten an den Anbieter übertragen. Erst mit deinem Klick wird das Video geladen.', 'small muted'));
   if (embed || /\.(mp4|webm)$/i.test(url.pathname)) {
     const button = textElement('button', 'Video laden & ansehen', 'button');
     button.type = 'button';
@@ -57,7 +58,7 @@ function videoContent(value) {
         media.allow = 'fullscreen; picture-in-picture';
         media.referrerPolicy = 'no-referrer';
         media.setAttribute('allowfullscreen', '');
-      } else { media.controls = true; media.preload = 'metadata'; }
+      } else { media.controls = true; media.preload = 'metadata'; media.playsInline = true; media.autoplay = true; }
       container.replaceChildren(media);
     });
     container.append(button);
