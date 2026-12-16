@@ -124,6 +124,8 @@ function readDoor() {
   const data = Object.fromEntries(new FormData(form));
   data.day = selectedDay;
   data.image = uploadedImage || data.image;
+  // Zusatz-Links (z. B. Kahoot je Klassenstufe) haben kein Formularfeld und bleiben beim Speichern erhalten.
+  data.links = calendar.doors.find(door => door.day === selectedDay)?.links ?? [];
   return validateCalendar({ ...calendar, doors: calendar.doors.map(door => door.day === selectedDay ? data : door) }).doors[selectedDay - 1];
 }
 async function showAdmin() {

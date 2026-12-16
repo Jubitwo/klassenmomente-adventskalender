@@ -51,6 +51,13 @@ await storage.saveDoor(6, { ...door, title: 'Geändert', release: 'open' });
 await asyncCheck(async () => assert.equal((await storage.getDoor(6)).title, 'Geändert'));
 check(() => assert.equal(events, 1));
 const sortedOrder = Array.from({ length: 24 }, (_, i) => i + 1);
+// Zusatz-Links (Kahoot je Klassenstufe)
+const withLinks = links => ({ ...defaults, doors: defaults.doors.map(item => item.day === 21 ? { ...item, links } : item) });
+check(() => assert.equal(validateCalendar(withLinks([{ label: 'Quiz', hint: 'Kl. 5', url: 'https://example.org/q' }])).doors[20].links[0].url, 'https://example.org/q'));
+check(() => assert.throws(() => validateCalendar(withLinks([{ label: 'Quiz', url: 'javascript:alert(1)' }]))));
+check(() => assert.throws(() => validateCalendar(withLinks([{ label: '', url: 'https://example.org' }]))));
+check(() => assert.throws(() => validateCalendar(withLinks(Array(7).fill({ label: 'Q', url: 'https://example.org' })))));
+check(() => assert.deepEqual(validateCalendar(withLinks(undefined)).doors[20].links, []));
 check(() => assert.deepEqual(validateCalendar({ ...defaults, order: undefined }).order, sortedOrder));
 for (const order of [[], sortedOrder.slice(1), sortedOrder.map(() => 1), [...sortedOrder.slice(0, 23), 25], [...sortedOrder.slice(0, 23), '24'], 'random']) {
   check(() => assert.throws(() => validateCalendar({ ...defaults, order })));
