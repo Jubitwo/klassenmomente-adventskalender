@@ -41,6 +41,15 @@ export function validateCalendar(input) {
     door.release = source.release ?? 'date';
     if (!THEMES.includes(door.theme) || !RELEASES.includes(door.release)) throw new Error(`Türchen ${source.day}: Unbekannte Farbe oder Verfügbarkeit.`);
     for (const field of ['image', 'link', 'video']) if (door[field]) safeURL(door[field], { image: field === 'image' });
+    // Mehrere Links mit Hinweis, z. B. ein Quiz je Klassenstufe
+    const links = source.links ?? [];
+    if (!Array.isArray(links) || links.length > 6) throw new Error(`Türchen ${source.day}: Es sind höchstens 6 Zusatz-Links erlaubt.`);
+    door.links = links.map(item => {
+      const label = typeof item?.label === 'string' ? item.label.trim() : '';
+      const hint = typeof item?.hint === 'string' ? item.hint.trim() : '';
+      if (!label || label.length > 80 || hint.length > 160 || typeof item.url !== 'string' || item.url.length > 2048) throw new Error(`Türchen ${source.day}: Ein Zusatz-Link ist ungültig.`);
+      return { label, hint, url: safeURL(item.url) };
+    });
     return door;
   }).sort((a, b) => a.day - b.day);
   const order = input.order ?? doors.map(door => door.day);

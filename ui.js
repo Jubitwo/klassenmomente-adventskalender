@@ -159,6 +159,23 @@ export function showDoor(dialog, door, { celebration = false, preview = false, r
     link.rel = 'noopener noreferrer';
     content.append(link);
   }
+  if (door.links?.length) {
+    const list = document.createElement('section');
+    list.className = 'link-list';
+    list.append(textElement('h3', 'Wählt eure Klassenstufe'));
+    for (const item of door.links) {
+      const link = document.createElement('a');
+      link.className = 'link-card';
+      link.href = safeURL(item.url);
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.append(textElement('span', item.label, 'link-card-label'));
+      if (item.hint) link.append(textElement('span', item.hint, 'link-card-hint'));
+      link.append(textElement('span', '↗', 'link-card-arrow'));
+      list.append(link);
+    }
+    content.append(list);
+  }
   if (!dialog.open) dialog.showModal();
   if (celebration && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const stars = document.createElement('div');
